@@ -39,6 +39,7 @@ interface ReplicateOptions {
   targetAccessKey?: string;
   targetSecretKey?: string;
   targetRegion?: string;
+  targetBucket?: string;
   targetConfig?: string;
   status?: boolean;
 }
@@ -63,6 +64,7 @@ export function register_replicate_command(
     .option('--target-access-key <key>', 'target S3 access key')
     .option('--target-secret-key <key>', 'target S3 secret key')
     .option('--target-region <region>', 'target S3 region')
+    .option('--target-bucket <name>', 'target bucket name (default atlas-{tenant-id})')
     .option('--target-config <path>', 'path to JSON file with target S3 credentials')
     .option('--status', 'show replication status instead of replicating')
     .action((options: ReplicateOptions) => execute_replicate(get_container(), options));
@@ -174,12 +176,14 @@ function build_target(container: Container, options: ReplicateOptions): StorageT
     }
     const target_id = file.target_id;
     const s3_region = file.s3_region;
+    const s3_bucket = file.s3_bucket;
     return create_storage_target({
       ...(typeof target_id === 'string' ? { target_id } : {}),
       s3_endpoint,
       s3_access_key,
       s3_secret_key,
       ...(typeof s3_region === 'string' ? { s3_region } : {}),
+      ...(typeof s3_bucket === 'string' ? { s3_bucket } : {}),
       encryption_passphrase: config.encryption_passphrase,
     });
   }
@@ -196,6 +200,7 @@ function build_target(container: Container, options: ReplicateOptions): StorageT
     s3_access_key: options.targetAccessKey,
     s3_secret_key: options.targetSecretKey,
     ...(options.targetRegion !== undefined ? { s3_region: options.targetRegion } : {}),
+    ...(options.targetBucket !== undefined ? { s3_bucket: options.targetBucket } : {}),
     encryption_passphrase: config.encryption_passphrase,
   });
 }

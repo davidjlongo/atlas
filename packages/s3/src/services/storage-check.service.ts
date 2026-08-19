@@ -3,6 +3,8 @@ import type { S3Client } from '@aws-sdk/client-s3';
 import { S3_CLIENT_TOKEN } from '@/adapters/s3-client.factory';
 import { probe_bucket_immutability } from '@/adapters/s3-bucket-manager';
 import { tenant_bucket_name } from '@/adapters/tenant-bucket-name';
+import { ATLAS_CONFIG_TOKEN } from '@wisecom/atlas-core';
+import type { AtlasConfig } from '@wisecom/atlas-core';
 import type {
   StorageCheckRequest,
   StorageCheckResult,
@@ -11,14 +13,17 @@ import type {
 
 @injectable()
 export class StorageCheckService implements StorageCheckUseCase {
-  constructor(@inject(S3_CLIENT_TOKEN) private readonly _s3: S3Client) {}
+  constructor(
+    @inject(S3_CLIENT_TOKEN) private readonly _s3: S3Client,
+    @inject(ATLAS_CONFIG_TOKEN) private readonly _config: AtlasConfig,
+  ) {}
 
   /** Checks bucket readiness for Object Lock policy before backup starts. */
   async check_storage(
     tenant_id: string,
     request: StorageCheckRequest = {},
   ): Promise<StorageCheckResult> {
-    const bucket = tenant_bucket_name(tenant_id);
+    const bucket = tenant_bucket_name(tenant_id, this._config.s3_bucket);
     const resolved_retain_until = request.retention_days
       ? compute_retain_until_utc(request.retention_days)
       : undefined;

@@ -1,4 +1,5 @@
 import type { AtlasConfig } from '@/utils/config';
+import { validate_bucket_name } from '@/utils/bucket-name';
 
 const GUID_RE = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 const DOMAIN_RE = /^[a-z0-9][a-z0-9.-]*\.[a-z]{2,}$/i;
@@ -77,6 +78,13 @@ export const CONFIG_KEYS: readonly ConfigKeySpec[] = [
     secret: false,
     description: 'S3 region (default us-east-1)',
     validate: (v) => (/^[a-z0-9-]+$/.test(v) ? null : 'must be lowercase letters, digits, dashes'),
+  },
+  {
+    key: 's3.bucket',
+    field: 's3_bucket',
+    secret: false,
+    description: 'Bucket holding the backups (default atlas-{tenant-id})',
+    validate: validate_bucket_name,
   },
   {
     key: 'encryption.passphrase',

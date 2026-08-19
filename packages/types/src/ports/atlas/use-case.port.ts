@@ -20,6 +20,8 @@ export interface AtlasInstanceConfig {
   readonly s3AccessKey: string;
   readonly s3SecretKey: string;
   readonly s3Region?: string;
+  /** Bucket holding this tenant's backups. Defaults to `atlas-{tenantId}`. */
+  readonly s3Bucket?: string;
   readonly encryptionPassphrase: string;
 }
 

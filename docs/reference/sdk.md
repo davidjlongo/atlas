@@ -33,6 +33,8 @@ const atlas = createAtlasInstance({
 });
 ```
 
+Optional fields: `s3Region` (default `us-east-1`) and `s3Bucket`. Atlas otherwise derives the bucket from the tenant as `atlas-{tenantId}`; set `s3Bucket` to point it at a bucket you provisioned yourself. Give each tenant its own bucket — an override removes the isolation the naming convention provides for free. See [Choosing the bucket](../configuration.md#choosing-the-bucket).
+
 All config is explicit -- the SDK **does not read environment variables or config files**. This is a deliberate security choice for multi-tenant environments: there is no risk of accidentally picking up credentials from a stale `.env` file or inheriting environment variables meant for a different tenant. Every value is passed explicitly at construction time.
 
 The tenant is bound at creation time, so every method operates within that tenant scope.
@@ -299,6 +301,7 @@ console.log(recovery.total.status);
 | `s3AccessKey`          | `string` | S3 access key                                                    |
 | `s3SecretKey`          | `string` | S3 secret key                                                    |
 | `s3Region`             | `string` | S3 region (default: `us-east-1`)                                 |
+| `s3Bucket`             | `string` | Bucket on the target (default: `atlas-{tenantId}`)               |
 | `encryptionPassphrase` | `string` | Must match the primary passphrase (shared encryption model)      |
 
 ## Graph API Cost Tracking

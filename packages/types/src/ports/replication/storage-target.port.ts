@@ -6,6 +6,8 @@ export interface StorageTargetConfig {
   readonly s3_access_key: string;
   readonly s3_secret_key: string;
   readonly s3_region?: string;
+  /** Bucket on this target. Defaults to the `atlas-{tenant_id}` convention. */
+  readonly s3_bucket?: string;
   readonly encryption_passphrase: string;
 }
 

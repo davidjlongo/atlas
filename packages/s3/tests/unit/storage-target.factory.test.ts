@@ -9,6 +9,10 @@ const crypto_state = vi.hoisted(() => ({ wrapped_dek: Buffer.alloc(0) }));
 let mock_exists_returns = true;
 vi.mock('@/adapters/s3-object-storage.adapter', () => ({
   S3ObjectStorage: class MockS3ObjectStorage {
+    constructor(
+      _client: unknown,
+      readonly bucket: string,
+    ) {}
     put = async (): Promise<void> => {};
     get = async (key: string): Promise<Buffer> => {
       if (key === '_meta/dek.enc') return crypto_state.wrapped_dek;
@@ -35,8 +39,13 @@ vi.mock('@/adapters/s3-bucket-manager', () => ({
 }));
 
 vi.mock('@/adapters/tenant-bucket-name', () => ({
-  tenant_bucket_name: (id: string): string => `atlas-${id}`,
+  tenant_bucket_name: (id: string, override?: string): string => override ?? `atlas-${id}`,
 }));
+
+/** Reads the bucket the target handed to its storage adapter. */
+function bucket_of(ctx: { storage: unknown }): string {
+  return (ctx.storage as { bucket: string }).bucket;
+}
 
 describe('create_storage_target', () => {
   const base_config: StorageTargetConfig = {
@@ -88,6 +97,38 @@ describe('create_storage_target', () => {
     expect(ctx.storage).toBeDefined();
     expect(() => ctx.encrypt(Buffer.from('x'))).toThrow('no DEK');
     expect(() => ctx.decrypt(Buffer.from('x'))).toThrow('no DEK');
+    mock_exists_returns = true;
+  });
+
+  it('defaults the target bucket to the atlas-{tenant_id} convention', async () => {
+    mock_exists_returns = false;
+    const ctx = await create_storage_target(base_config).create_context('tenant-1');
+
+    expect(bucket_of(ctx)).toBe('atlas-tenant-1');
+    mock_exists_returns = true;
+  });
+
+  it('honours an s3_bucket override on the target', async () => {
+    mock_exists_returns = false;
+    const target = create_storage_target({ ...base_config, s3_bucket: 'offsite-archive' });
+    const ctx = await target.create_context('tenant-1');
+
+    expect(bucket_of(ctx)).toBe('offsite-archive');
+    mock_exists_returns = true;
+  });
+
+  it('accepts the camelCase s3Bucket form from the SDK', async () => {
+    mock_exists_returns = false;
+    const target = create_storage_target({
+      s3Endpoint: base_config.s3_endpoint,
+      s3AccessKey: base_config.s3_access_key,
+      s3SecretKey: base_config.s3_secret_key,
+      s3Bucket: 'offsite-archive',
+      encryptionPassphrase: base_config.encryption_passphrase,
+    });
+    const ctx = await target.create_context('tenant-1');
+
+    expect(bucket_of(ctx)).toBe('offsite-archive');
     mock_exists_returns = true;
   });
 

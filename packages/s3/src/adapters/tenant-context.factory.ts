@@ -22,16 +22,21 @@ export class DefaultTenantContextFactory implements TenantContextFactory {
     @inject(ATLAS_CONFIG_TOKEN) private readonly _config: AtlasConfig,
   ) {}
 
+  /** Resolves the configured bucket for a tenant, or the `atlas-{tenant_id}` default. */
+  private bucket_for(tenant_id: string): string {
+    return tenant_bucket_name(tenant_id, this._config.s3_bucket);
+  }
+
   /** Ensures the tenant bucket exists and returns raw storage (no DEK). */
   async create_storage_only(tenant_id: string): Promise<TenantStorageContext> {
-    const bucket = tenant_bucket_name(tenant_id);
+    const bucket = this.bucket_for(tenant_id);
     await ensure_bucket_exists(this._s3, bucket);
     return { tenant_id, storage: new S3ObjectStorage(this._s3, bucket) };
   }
 
   /** Initializes a tenant context with bucket, DEK, and crypto bindings. */
   async create(tenant_id: string): Promise<TenantContext> {
-    const bucket = tenant_bucket_name(tenant_id);
+    const bucket = this.bucket_for(tenant_id);
     await ensure_bucket_exists(this._s3, bucket);
     const storage = new S3ObjectStorage(this._s3, bucket);
 
@@ -49,7 +54,7 @@ export class DefaultTenantContextFactory implements TenantContextFactory {
    * `_meta/` write permission (issue #93).
    */
   async create_readonly(tenant_id: string): Promise<TenantContext> {
-    const storage = new S3ObjectStorage(this._s3, tenant_bucket_name(tenant_id));
+    const storage = new S3ObjectStorage(this._s3, this.bucket_for(tenant_id));
     const key_service = new EnvelopeKeyService(this._config.encryption_passphrase);
 
     let wrapped: Buffer;

@@ -20,7 +20,31 @@ This precedence means you can set defaults in a config file, keep credentials in
 | `ATLAS_S3_ACCESS_KEY`         | `s3_access_key`         | yes      | S3 access key                                  |
 | `ATLAS_S3_SECRET_KEY`         | `s3_secret_key`         | yes      | S3 secret key                                  |
 | `ATLAS_S3_REGION`             | `s3_region`             | no       | S3 region (default: `us-east-1`)               |
+| `ATLAS_S3_BUCKET`             | `s3_bucket`             | no       | Bucket name (default: `atlas-{tenant_id}`)     |
 | `ATLAS_ENCRYPTION_PASSPHRASE` | `encryption_passphrase` | yes      | Master passphrase for envelope encryption      |
+
+### Choosing the bucket
+
+By default Atlas derives the bucket name from the tenant: `atlas-{tenant_id}`. It creates that bucket on first use, with Object Lock enabled so a retention policy can be applied to it later.
+
+Set `s3_bucket` when the name is not yours to choose — an archive bucket that already exists, a corporate naming standard, or an IAM policy scoped to a specific ARN. Atlas then uses that name verbatim and never derives one.
+
+```bash
+atlas config s3.bucket acme-m365-archive
+# or: ATLAS_S3_BUCKET=acme-m365-archive
+```
+
+Two things to keep in mind:
+
+- **One bucket, one tenant.** The default convention keeps tenants apart automatically; an override does not. Point two tenants at one bucket and their keys will collide. (Contents stay encrypted under separate DEKs, but the layout does not survive the overlap.)
+- **Atlas still creates the bucket if it is missing**, and leaves a bucket it did not create exactly as it found it. If you are pre-provisioning to get a specific immutability posture, do it before the first backup: Object Lock cannot be added to a bucket created without it — see the migration runbook in [self-hosting/storage.md](./self-hosting/storage.md).
+
+Replication targets take the same override, so a replica can live under a different name than the primary:
+
+```bash
+atlas replicate --snapshot <id> --target-endpoint https://offsite.example.com \
+  --target-access-key ... --target-secret-key ... --target-bucket acme-m365-offsite
+```
 
 ## The Encrypted Secure Store (`atlas config`)
 

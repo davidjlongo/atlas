@@ -20,6 +20,7 @@ const ALL_ENV_KEYS = [
   'ATLAS_S3_ACCESS_KEY',
   'ATLAS_S3_SECRET_KEY',
   'ATLAS_S3_REGION',
+  'ATLAS_S3_BUCKET',
   'ATLAS_ENCRYPTION_PASSPHRASE',
 ];
 
@@ -87,6 +88,21 @@ describe('config', () => {
       expect(() => merge_and_validate({ tenant_id: 'tid' })).toThrow('client_id');
       expect(() => merge_and_validate({ tenant_id: 'tid' })).not.toThrow('tenant_id');
     });
+
+    it('omits s3_bucket entirely when not provided', () => {
+      expect(merge_and_validate(FULL_CONFIG)).not.toHaveProperty('s3_bucket');
+    });
+
+    it('keeps an explicit s3_bucket', () => {
+      const result = merge_and_validate({ ...FULL_CONFIG, s3_bucket: 'acme-archive' });
+      expect(result.s3_bucket).toBe('acme-archive');
+    });
+
+    it('rejects an s3_bucket S3 could never address', () => {
+      expect(() => merge_and_validate({ ...FULL_CONFIG, s3_bucket: 'Acme_Archive' })).toThrow(
+        'Invalid s3_bucket',
+      );
+    });
   });
 
   describe('read_env_overrides', () => {
@@ -100,6 +116,11 @@ describe('config', () => {
 
     it('returns empty object when no ATLAS_* vars are set', () => {
       expect(read_env_overrides()).toEqual({});
+    });
+
+    it('maps ATLAS_S3_BUCKET onto s3_bucket', () => {
+      process.env['ATLAS_S3_BUCKET'] = 'acme-archive';
+      expect(read_env_overrides().s3_bucket).toBe('acme-archive');
     });
 
     it('ignores empty string env vars', () => {

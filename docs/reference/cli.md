@@ -639,12 +639,13 @@ atlas replicate --status -o user@company.com
 | `--target-access-key <key>` | Target S3 access key                                       |
 | `--target-secret-key <key>` | Target S3 secret key                                       |
 | `--target-region <region>`  | Target S3 region (default: `us-east-1`)                    |
+| `--target-bucket <name>`    | Target bucket (default: `atlas-{tenant-id}`)               |
 | `--target-config <path>`    | Path to JSON file with target S3 credentials               |
 | `--status`                  | Show replication status instead of replicating             |
 | `-t, --tenant <id>`         | Override tenant ID                                         |
 
 ::: tip Target Config File
-The target config file is a JSON object with `s3_endpoint`, `s3_access_key`, `s3_secret_key`, and optionally `s3_region` and `target_id`. The encryption passphrase is shared from the main Atlas configuration.
+The target config file is a JSON object with `s3_endpoint`, `s3_access_key`, `s3_secret_key`, and optionally `s3_region`, `s3_bucket`, and `target_id`. The encryption passphrase is shared from the main Atlas configuration.
 :::
 
 ## `atlas rehydrate`
@@ -678,6 +679,7 @@ atlas rehydrate -o user@company.com -s od-snap-1735689600000-a1b2c3 --source-con
 | `--source-access-key <key>` | Source replica S3 access key                                 |
 | `--source-secret-key <key>` | Source replica S3 secret key                                 |
 | `--source-region <region>`  | Source replica S3 region (default: `us-east-1`)              |
+| `--source-bucket <name>`    | Source replica bucket (default: `atlas-{tenant-id}`)         |
 | `--source-config <path>`    | Path to JSON file with source S3 credentials                 |
 | `-t, --tenant <id>`         | Override tenant ID                                           |
 

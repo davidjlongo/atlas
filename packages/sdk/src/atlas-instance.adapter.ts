@@ -100,6 +100,7 @@ function normalizeConfig(config: AtlasInstanceConfig): AtlasConfig {
     s3_access_key: config.s3AccessKey,
     s3_secret_key: config.s3SecretKey,
     s3_region: config.s3Region || 'us-east-1',
+    ...(config.s3Bucket ? { s3_bucket: config.s3Bucket } : {}),
     encryption_passphrase: config.encryptionPassphrase,
   };
 }

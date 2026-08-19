@@ -16,6 +16,8 @@ export interface StorageTargetSdkConfig {
   readonly s3AccessKey: string;
   readonly s3SecretKey: string;
   readonly s3Region?: string;
+  /** Bucket on this target. Defaults to the `atlas-{tenant_id}` convention. */
+  readonly s3Bucket?: string;
   readonly encryptionPassphrase: string;
 }
 
@@ -40,6 +42,9 @@ function normalize_target_config(
   if (config.s3Region !== undefined) {
     result = { ...result, s3_region: config.s3Region };
   }
+  if (config.s3Bucket !== undefined) {
+    result = { ...result, s3_bucket: config.s3Bucket };
+  }
   return result;
 }
 
@@ -61,12 +66,14 @@ export class DefaultStorageTarget implements StorageTarget {
   private readonly _client: S3Client;
   private readonly _passphrase: string;
   private readonly _region: string;
+  private readonly _bucket: string | undefined;
 
   constructor(config: StorageTargetConfig) {
     this.target_id = config.target_id ?? derive_target_id(config.s3_endpoint, config.s3_region);
     this.endpoint = config.s3_endpoint;
     this._passphrase = config.encryption_passphrase;
     this._region = config.s3_region ?? 'us-east-1';
+    this._bucket = config.s3_bucket;
 
     this._client = new S3Client({
       endpoint: config.s3_endpoint,
@@ -86,7 +93,7 @@ export class DefaultStorageTarget implements StorageTarget {
    * After the replication service copies dek.enc, subsequent calls will work.
    */
   async create_context(tenant_id: string): Promise<TenantContext> {
-    const bucket = tenant_bucket_name(tenant_id);
+    const bucket = tenant_bucket_name(tenant_id, this._bucket);
     await ensure_bucket_exists(this._client, bucket, true);
 
     const storage = new S3ObjectStorage(this._client, bucket);

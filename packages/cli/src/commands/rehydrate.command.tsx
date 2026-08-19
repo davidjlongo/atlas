@@ -62,6 +62,7 @@ interface RehydrateOptions {
   sourceAccessKey?: string;
   sourceSecretKey?: string;
   sourceRegion?: string;
+  sourceBucket?: string;
   sourceConfig?: string;
 }
 
@@ -83,6 +84,7 @@ export function register_rehydrate_command(
     .option('--source-access-key <key>', 'source replica S3 access key')
     .option('--source-secret-key <key>', 'source replica S3 secret key')
     .option('--source-region <region>', 'source replica S3 region')
+    .option('--source-bucket <name>', 'source bucket name (default atlas-{tenant-id})')
     .option('--source-config <path>', 'path to JSON file with source S3 credentials')
     .action((options: RehydrateOptions) => execute_rehydrate(get_container(), options));
 }
@@ -195,12 +197,14 @@ function build_source(container: Container, options: RehydrateOptions): StorageT
     }
     const target_id = file.target_id;
     const s3_region = file.s3_region;
+    const s3_bucket = file.s3_bucket;
     return create_storage_target({
       ...(typeof target_id === 'string' ? { target_id } : {}),
       s3_endpoint,
       s3_access_key,
       s3_secret_key,
       ...(typeof s3_region === 'string' ? { s3_region } : {}),
+      ...(typeof s3_bucket === 'string' ? { s3_bucket } : {}),
       encryption_passphrase: config.encryption_passphrase,
     });
   }
@@ -217,6 +221,7 @@ function build_source(container: Container, options: RehydrateOptions): StorageT
     s3_access_key: options.sourceAccessKey,
     s3_secret_key: options.sourceSecretKey,
     ...(options.sourceRegion !== undefined ? { s3_region: options.sourceRegion } : {}),
+    ...(options.sourceBucket !== undefined ? { s3_bucket: options.sourceBucket } : {}),
     encryption_passphrase: config.encryption_passphrase,
   });
 }

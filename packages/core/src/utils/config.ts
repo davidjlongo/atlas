@@ -4,6 +4,7 @@ import { homedir, platform } from 'node:os';
 import { config as load_dotenv } from 'dotenv';
 import { logger } from '@/utils/logger';
 import { read_secure_config } from '@/utils/secure-config-store';
+import { assert_valid_bucket_name } from '@/utils/bucket-name';
 
 export interface GraphConfig {
   readonly tenant_id: string;
@@ -16,6 +17,13 @@ export interface S3Config {
   readonly s3_access_key: string;
   readonly s3_secret_key: string;
   readonly s3_region: string;
+  /**
+   * Bucket holding this tenant's backups. Defaults to the `atlas-{tenant_id}`
+   * convention when unset; set it to point Atlas at a bucket you provisioned
+   * yourself, e.g. one already hardened with Object Lock and a retention
+   * policy your compliance regime requires.
+   */
+  readonly s3_bucket?: string;
 }
 
 export interface CryptoConfig {
@@ -36,6 +44,7 @@ const ENV_MAP: Record<string, keyof AtlasConfig> = {
   ATLAS_S3_ACCESS_KEY: 's3_access_key',
   ATLAS_S3_SECRET_KEY: 's3_secret_key',
   ATLAS_S3_REGION: 's3_region',
+  ATLAS_S3_BUCKET: 's3_bucket',
   ATLAS_ENCRYPTION_PASSPHRASE: 'encryption_passphrase',
 };
 
@@ -148,6 +157,8 @@ export function merge_and_validate(partial: Partial<AtlasConfig>): AtlasConfig {
     );
   }
 
+  if (partial.s3_bucket) assert_valid_bucket_name(partial.s3_bucket, 's3_bucket');
+
   return {
     tenant_id: partial.tenant_id!,
     client_id: partial.client_id!,
@@ -156,6 +167,7 @@ export function merge_and_validate(partial: Partial<AtlasConfig>): AtlasConfig {
     s3_access_key: partial.s3_access_key!,
     s3_secret_key: partial.s3_secret_key!,
     s3_region: partial.s3_region || 'us-east-1',
+    ...(partial.s3_bucket ? { s3_bucket: partial.s3_bucket } : {}),
     encryption_passphrase: partial.encryption_passphrase!,
   };
 }

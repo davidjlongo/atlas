@@ -19,9 +19,15 @@ describe('config-keys', () => {
         's3_access_key',
         's3_secret_key',
         's3_region',
+        's3_bucket',
         'encryption_passphrase',
       ].sort(),
     );
+  });
+
+  it('validates s3.bucket against the S3 naming rules', () => {
+    expect(validate('s3.bucket', 'acme-compliance-archive')).toBeNull();
+    expect(validate('s3.bucket', 'Acme_Archive')).toMatch(/lowercase/);
   });
 
   it('accepts a GUID or tenant domain for tenant.id', () => {
